@@ -1,0 +1,25 @@
+
+:root{
+    --body-backgroung: #242329;
+    --font-family-title: "Inter", sans-serif;
+    --font-weight-title: 700;
+}
+body{
+    background-color: var(--body-backgroung);
+    color:#fff;
+    width: 100%;
+    overflow-x: hidden;
+    
+}
+.testStyle{
+    font-family: var(--font-family-title);
+    font-size: 50px;
+    font-weight: var(--font-weight-title);
+    text-transform: uppercase;
+}
+
+.required:after{
+    content:"*";
+    color:#a10000; 
+
+}

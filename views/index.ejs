@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Signal|Flow</title>
+    
+
+
+    
+    <link rel="stylesheet" href="css/includes.css">
+    <link rel="stylesheet" href="css/main.css">
+     <script src="https://cdn.tailwindcss.com"></script>
+    
+
+</head>
+<body>
+    
+
+    <div class="mainViewContainer">
+        <div class="blobs ">
+            <div class="blob"></div>
+            <div class="blob"></div>
+            
+        </div>
+
+        <div  class="textMiddlePage w-[100%] h-[100%] flex flex-col justify-center items-center gap-5"> 
+            <div class="pageTitle uppercase text-6xl font-[700]">
+                Signal|Flow
+            </div>
+            <div class="title_description capitalize font-[700]">
+                Smart webhook listener with queue, logs, and real-time notifications
+            </div>
+            <div class="buttonsLogin flex flex-row gap-5 mt-5">
+                <a href="/login" class="px-5 py-3 bg-[#1e1e1e] text-white rounded-lg font-[500] uppercase">
+                    login
+                </a>
+
+
+            </div>
+        </div>
+    
+
+
+    </div>
+
+
+    <script>
+        const socket = new WebSocket('ws://localhost:3000');
+        socket.addEventListener('open', function (event){
+            console.log('connected to server');
+            socket.send(JSON.stringify({name: "person 1 "}));
+        })
+        socket.addEventListener('message', function(event){
+            console.log(event.data);
+        })
+    </script>
+</body>
+
+</html>
