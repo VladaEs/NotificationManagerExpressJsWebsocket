@@ -1,109 +1,55 @@
 const passport = require('passport');
 const LocalStrategy = require('passport-local').Strategy;
 const bcrypt = require('bcryptjs');
-const db = require('../database/db');
+const mongoose = require('mongoose');
 
-// passport.use(
-//   new LocalStrategy(
-//     { usernameField: 'email' },
-//     async (email, password, done) => {
-//       try {
-//         const [rows] = await db.query(
-//           'SELECT * FROM users WHERE email = ?',
-//           [email]
-//         );
+const User = require('../models/user');
+const Company = require('../models/company');
 
-//         const user = rows[0];
-//         if (!user) {
-//           return done(null, false, { message: 'User not found' });
-//         }
-
-//         const match = await bcrypt.compare(password, user.password);
-//         if (!match) {
-//           return done(null, false, { message: 'Wrong password' });
-//         }
-
-//         return done(null, user);
-//       } catch (err) {
-//         return done(err);
-//       }
-//     }
-//   )
-// );
-
-passport.use(new LocalStrategy(
-  {
+passport.use(new LocalStrategy({
     usernameField: 'email',
-    passReqToCallback: true   // ← needed for company
+    passReqToCallback: true
   },
   async (req, email, password, done) => {
     try {
       const { company } = req.body;
+      if (!company) return done(null, false, { message: 'Company required' });
 
-      const [rows] = await db.query(
-        'SELECT * FROM users WHERE email = ? LIMIT 1',
-        [email]
-      );
+      const companyId = new mongoose.Types.ObjectId(company); // ✅ обязательно с new
 
-      let user = rows[0];
+      let user = await User.findOne({ email, company: companyId });
 
-      // 🟢 If user does NOT exist → create
       if (!user) {
-        if (!company)
-          return done(null, false, { message: 'Company required' });
+        const existingCompany = await Company.findById(companyId);
+        if (!existingCompany) return done(null, false, { message: 'Invalid company' });
 
         const hashed = await bcrypt.hash(password, 12);
-
-        const [result] = await db.query(
-          'INSERT INTO users (email, password, name, company_id) VALUES (?, ?, ?, ?)',
-          [email, hashed, email.split('@')[0], company]
-        );
-
-        user = {
-          id: result.insertId,
+        user = await User.create({
           email,
           password: hashed,
-          company_id: company
-        };
+          name: email.split('@')[0],
+          company: companyId
+        });
 
         return done(null, user);
       }
 
-      // 🔵 If user exists → check password
       const match = await bcrypt.compare(password, user.password);
-      if (!match)
-        return done(null, false, { message: 'Wrong password' });
+      if (!match) return done(null, false, { message: 'Wrong password' });
 
       return done(null, user);
-
     } catch (err) {
       return done(err);
     }
   }
 ));
 
-passport.serializeUser((user, done) => {
-  done(null, user.id);
-});
-
-passport.deserializeUser(async (id, done) => {
-  const [rows] = await db.query(
-    'SELECT * FROM users WHERE id = ?',
-    [id]
-  );
-  done(null, rows[0]);
-});
-
-
-
+passport.serializeUser((user, done) => done(null, user._id));
 
 passport.deserializeUser(async (id, done) => {
   try {
-    const [rows] = await db.query(
-      'SELECT * FROM users WHERE id = ?',
-      [id]
-    );
-    done(null, rows[0]);
+    const user = await User.findById(id).populate('company');
+    done(null, user);
   } catch (err) {
     done(err);
   }

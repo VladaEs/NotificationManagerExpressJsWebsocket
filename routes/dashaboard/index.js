@@ -1,6 +1,8 @@
 const express = require('express');
-var router = express.Router();
-const db = require('../../database/db'); // your mysql2/promise pool
+const router = express.Router();
+const Event = require('../../models/event'); // Mongoose модель
+const Company = require('../../models/company');
+
 
 function auth(req, res, next) {
   if (!req.isAuthenticated()) {
@@ -9,27 +11,50 @@ function auth(req, res, next) {
   next();
 }
 
-router.get('/', auth, async (req, res)=>{
-    // need to fetch events for the user's company and pass to template
-    const [rows] = await db.query('SELECT * FROM events WHERE company_id = ? ORDER BY created_at DESC LIMIT 100', [req.user.company_id]);
-    res.render('dashboard/index.ejs', {user: req.user, events: rows})
+router.get('/', auth, async (req, res) => {
+  try {
+    const events = await Event.find({ company: req.user.company })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean(); // lean возвращает обычные объекты для EJS
 
+    res.render('dashboard/index.ejs', { user: req.user, events });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
 });
-
 
 router.get('/post/:id', auth, async (req, res) => {
-  const postId = req.params.id;
-  const [rows] = await db.query('SELECT * FROM events WHERE id = ? LIMIT 1', [postId]);
-  if (rows.length === 0) return res.status(404).send('Post not found');
+  try {
+    const post = await Event.findById(req.params.id).lean();
 
-  const post = rows[0];
-  res.render('event/index.ejs', { post: post, user: req.user });
+    if (!post) return res.status(404).send('Post not found');
+
+    res.render('event/index.ejs', { post, user: req.user });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
 });
 
-// router.post('/', async (req, res)=>{
-//     // i am getting a form here with new event details, need to insert into database and then redirect back to dashboard
-//     const {name, date, company_id} = req.body;
-//     await db.query('INSERT INTO events (name, date, company_id) VALUES (?, ?, ?)', [name, date, company_id]);
+router.post('/', auth, async (req, res) => {
+  try {
+    const { title, content, priority } = req.body;
 
-// });
+    await Event.create({
+      title,
+      content,
+      priority: priority || 'medium',
+      company: req.user.company,
+      created_by: req.user._id
+    });
+
+    res.redirect('/dashboard');
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 module.exports = router;

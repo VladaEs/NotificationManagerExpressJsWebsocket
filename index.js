@@ -2,7 +2,8 @@ const express = require('express');
 const path = require('path');
 const app = express();
 const db = require('./database/db');
-const session = require('express-session'); 
+const session = require('express-session');
+const mongoose = require('mongoose');
 const http = require('http');
 app.set('view engine', 'ejs');
 app.set('views', 'views');
@@ -69,6 +70,10 @@ app.use('/dashboard', dashboardRouter);
 app.use('/events/new', eventsRouter);
 app.use('/logout', logoutRouter);
 app.use('/dashboard/post/:id', dashboardRouter);
+
+mongoose.connect('mongodb://127.0.0.1:27017/uni')
+  .then(() => console.log('MongoDB connected'))
+  .catch(err => console.error(err));
 
 server.listen(EXPRESS_PORT, ()=>{
     console.log(`Server is running on port ${EXPRESS_PORT}`);

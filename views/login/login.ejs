@@ -50,7 +50,7 @@
             <label for="company" class="ml-2 block text-sm text-gray-600">Company</label>
         <select id="company" name="company" class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50">
             <% companies.forEach(company => { %>
-                <option value="<%= company.id %>"><%= company.name %></option>
+                <option value="<%= company._id %>"><%= company.name %></option>
             <% }) %>
         </select>
           

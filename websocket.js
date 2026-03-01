@@ -1,8 +1,20 @@
-const { WebSocketServer, WebSocket } = require('ws');
+leconst { WebSocketServer, WebSocket } = require('ws');
+const mongoose = require('mongoose'); // для ObjectId
+const { Types } = require('mongoose');
 
 let wss;
 const clients = new Map(); // userId -> { socket, company_id }
 
+function safeObjectId(id) {
+  try {
+    return new mongoose.Types.ObjectId(id);
+  } catch (err) {
+    console.error('Invalid ObjectId:', id);
+    return null;
+  }
+}
+
+// 🔹 Инициализация WebSocket на сервере
 function init(server) {
   wss = new WebSocketServer({ server });
 
@@ -10,10 +22,20 @@ function init(server) {
     console.log('Client connected');
 
     ws.on('message', (raw) => {
-      const message = JSON.parse(raw);
+      let message;
+      try {
+        message = JSON.parse(raw);
+      } catch (err) {
+        console.error('Invalid JSON:', raw);
+        return;
+      }
 
+      // Авторизация клиента
       if (message.type === 'auth') {
-        userLoggedIn(message.userId, message.company_id, ws);
+        const companyId = safeObjectId(message.company_id);
+        if (!companyId) return;
+
+        userLoggedIn(message.userId, companyId, ws);
       }
     });
 
@@ -26,6 +48,7 @@ function init(server) {
   });
 }
 
+// 🔹 Логин пользователя
 function userLoggedIn(userId, companyId, ws) {
   ws.userId = userId;
 
@@ -38,17 +61,17 @@ function userLoggedIn(userId, companyId, ws) {
 }
 
 function broadcast(data) {
+  console.log('Broadcasting:', data);
   for (const [userId, clientData] of clients.entries()) {
-console.log('Client in map:', String(clientData.company_id));
     let canSend = false;
 
     switch (data.type) {
-      case 'new_event':
-        console.log('Checking event for company_id:', String(data.event.company_id) , 'against client company_id:', String(clientData.company_id));
-        if (data.event.company_id == clientData.company_id) {
+     case 'new_event':
+        const eventCompanyId = safeObjectId(data.event.company_id);
+        if (eventCompanyId && eventCompanyId.equals(clientData.company_id)) {
           canSend = true;
         }
-        break;
+      break;
 
       case 'user_online':
       case 'user_offline':
@@ -58,12 +81,19 @@ console.log('Client in map:', String(clientData.company_id));
       default:
         canSend = true;
     }
-      console.log(canSend, data);
+
     if (canSend && clientData.socket.readyState === WebSocket.OPEN) {
-      
       clientData.socket.send(JSON.stringify(data));
     }
   }
+}
+
+
+function safeObjectId(id) {
+  if (!id) return null;
+  if (typeof id === 'string') return new mongoose.Types.ObjectId(id);
+  if (id instanceof mongoose.Types.ObjectId) return id;
+  return null;
 }
 
 module.exports = {

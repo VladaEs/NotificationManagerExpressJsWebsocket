@@ -76,27 +76,25 @@
                 class="messageFeedWrapper relative w-[100%] h-[100%] rounded-xl  p-2 flex flex-col gap-2 overflow-y-scroll overflow-x-hidden">
 
 
-            <% events.forEach(event=>{ %>
-                
-            <a href="dashboard/post/<%= event.id %>" class="card newEvent">
-            <div class="card newEvent">
-                <div class="img"></div>
-                <div class="textBox">
-                <div class="textContent flex">
-                    <p class="h1"><%= event.title %></p>
-                    <span class="span"><%= new Date(event.created_at).toLocaleString() %></span>
-                </div>
-                <p class="p"></p>
-                </div>
-            </div>
-            </a>
-            <% }) %>
+                <% events.forEach(event=>{ %>
 
-           
-
-
-
-
+                    <a href="dashboard/post/<%= event._id %>" class="card newEvent">
+                        <div class="card newEvent">
+                            <div class="img"></div>
+                            <div class="textBox">
+                                <div class="textContent flex">
+                                    <p class="h1">
+                                        <%= event.title %>
+                                    </p>
+                                    <span class="span">
+                                        <%= new Date(event.created_at).toLocaleString() %>
+                                    </span>
+                                </div>
+                                <p class="p"></p>
+                            </div>
+                        </div>
+                    </a>
+                    <% }) %>
 
 
             </div>
@@ -107,32 +105,39 @@
 
     </div>
 
-
-
     <script>
 
+    const socket = new WebSocket('ws://localhost:3000');
 
-        const socket = new WebSocket('ws://localhost:3000');
-        socket.addEventListener('open', function (event){
+        socket.addEventListener('open', function () {
             console.log('connected to server');
-            socket.send(JSON.stringify({type: "auth", userId: "<%= user.id %>", company_id: "<%= user.company_id %>" }));
-        })
-        socket.addEventListener('message', function(event){
+
+            // 🔹 используем только company._id и JSON.stringify
+            const userId = <%- JSON.stringify(user._id.toString()) %>;
+            const companyId = <%- JSON.stringify(user.company?._id.toString() || null) %>;
+
+            socket.send(JSON.stringify({
+                type: "auth",
+                userId: userId,
+                company_id: companyId
+            }));
+        });
+        socket.addEventListener('message', function (event) {
             const e = JSON.parse(event.data);
             console.log('Новое сообщение:', e);
-                    // let messagesAmountContainer = document.getElementById('messagesAmountBlock');
-                    // let amount = Number(messagesAmountContainer.textContent);
-                    // messagesAmountContainer.textContent = amount + 1;
+            // let messagesAmountContainer = document.getElementById('messagesAmountBlock');
+            // let amount = Number(messagesAmountContainer.textContent);
+            // messagesAmountContainer.textContent = amount + 1;
 
-                    if(e.type !== 'new_event') return;
-                    const container = document.querySelector('.messageFeedWrapper');
+            if (e.type !== 'new_event') return;
+            const container = document.querySelector('.messageFeedWrapper');
 
 
-                    const newCard = document.createElement('a');
-                    newCard.setAttribute("href", `dashboard/post/${e.event.id}`);
-                    newCard.classList.add('card', 'newEvent');
+            const newCard = document.createElement('a');
+            newCard.setAttribute("href", `dashboard/post/${e.event._id}`);
+            newCard.classList.add('card', 'newEvent');
 
-                    newCard.innerHTML = `
+            newCard.innerHTML = `
                 <div class="card newEvent">
                     <div class="img"></div>
                     <div class="textBox">
@@ -148,7 +153,7 @@
             container.prepend(newCard);
         })
 
-        
+
 
     </script>
 
